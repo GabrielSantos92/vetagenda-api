@@ -3,7 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Tutor
+from app.models import Pet, Tutor
+from app.schemas.pet import PetCreate, PetResponse
 from app.schemas.tutor import TutorCreate, TutorResponse, TutorUpdate
 
 router = APIRouter(prefix="/tutores", tags=["Tutores"])
@@ -72,3 +73,24 @@ def remover_tutor(tutor_id: int, db: Session = Depends(get_db)):
 
     db.delete(tutor)
     db.commit()
+
+
+@router.post(
+    "/{tutor_id}/pets",
+    response_model=PetResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def cadastrar_pet(tutor_id: int, dados: PetCreate, db: Session = Depends(get_db)):
+    buscar_tutor_ou_404(tutor_id, db)
+
+    pet = Pet(**dados.model_dump(), tutor_id=tutor_id)
+    db.add(pet)
+    db.commit()
+    db.refresh(pet)
+    return pet
+
+
+@router.get("/{tutor_id}/pets", response_model=list[PetResponse])
+def listar_pets_do_tutor(tutor_id: int, db: Session = Depends(get_db)):
+    tutor = buscar_tutor_ou_404(tutor_id, db)
+    return tutor.pets
